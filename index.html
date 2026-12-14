@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f7dcc0">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Whisker Works</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --ink: #4a2f1f; --cream: #fff8ef; --wood: #8b5a2b; --accent: #ff9f43; --blue: #4aa3df; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f7dcc0; color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", Roboto, system-ui, sans-serif; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; }
+  .screen.on { display: flex; }
+  h1 { margin: 0; font-size: min(11vh, 8vw); letter-spacing: 1px; color: var(--ink); text-shadow: 0 4px 0 #f2c48d; }
+  .sub { font-size: min(3.6vh, 2.6vw); opacity: .75; margin-top: -1vh; }
+  .profiles { display: flex; gap: 4vw; }
+  .card { background: var(--cream); border: 6px solid var(--wood); border-radius: 28px; padding: 2.5vh 2.5vw;
+    display: flex; flex-direction: column; align-items: center; gap: 1.5vh; box-shadow: 0 8px 0 #c08a52; }
+  .card canvas.face { position: static; width: min(24vh, 17vw); height: min(24vh, 17vw); cursor: pointer; }
+  .card input { font: inherit; font-size: min(4vh, 2.8vw); width: min(30vh, 20vw); text-align: center; border: 3px solid #e2c7a3;
+    border-radius: 14px; padding: .6vh .6vw; background: #fff; color: var(--ink); user-select: text; -webkit-user-select: text; }
+  .card .count { font-size: min(3.2vh, 2.3vw); opacity: .8; }
+  button.big { font: inherit; font-weight: bold; font-size: min(5vh, 3.4vw); color: #fff; background: var(--accent);
+    border: 0; border-radius: 22px; padding: 1.6vh 4vw; box-shadow: 0 7px 0 #c8721d; cursor: pointer; min-height: 64px; }
+  button.big:active { transform: translateY(5px); box-shadow: 0 2px 0 #c8721d; }
+  .levels { display: grid; grid-template-columns: repeat(5, min(17vh, 15vw)); gap: min(3vh, 2.4vw); }
+  .lv { aspect-ratio: 1; border: 6px solid var(--wood); border-radius: 24px; background: var(--cream); box-shadow: 0 7px 0 #c08a52;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6vh; font-size: min(7vh, 5vw);
+    font-weight: bold; color: var(--ink); cursor: pointer; padding: 0; font-family: inherit; }
+  .lv:active { transform: translateY(5px); box-shadow: 0 2px 0 #c08a52; }
+  .lv.locked { opacity: .45; }
+  .pager { display: flex; align-items: center; gap: 3vw; }
+  .pager .icon.off { visibility: hidden; }
+  .dots { display: flex; gap: 1.2vw; }
+  .dots span { width: 2.2vh; height: 2.2vh; border-radius: 50%; background: #e2c7a3; }
+  .dots span.on { background: var(--wood); }
+  .lv .fishrow { display: flex; gap: 2px; }
+  .lv .fishrow svg { width: min(3.6vh, 2.6vw); height: min(3.6vh, 2.6vw); }
+  .topbar { position: fixed; top: 1.5vh; left: 1.5vw; right: 1.5vw; display: none; justify-content: space-between; align-items: center; pointer-events: none; }
+  .topbar.on { display: flex; }
+  .topbar .group { display: flex; gap: 1.2vw; pointer-events: auto; align-items: center; }
+  .icon { width: min(11vh, 8vw); height: min(11vh, 8vw); min-width: 56px; min-height: 56px; border-radius: 20px; border: 0; cursor: pointer;
+    background: var(--cream); box-shadow: 0 5px 0 #c08a52; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .icon:active { transform: translateY(4px); box-shadow: 0 1px 0 #c08a52; }
+  .icon svg { width: 62%; height: 62%; }
+  .icon.hint { background: #fff3c4; }
+  .lvname { font-size: min(4.2vh, 3vw); font-weight: bold; background: rgba(255,248,239,.85); padding: .6vh 1.6vw; border-radius: 16px; }
+  .hudfish { display: flex; gap: .4vw; background: rgba(255,248,239,.85); padding: .8vh 1vw; border-radius: 16px; }
+  .hudfish svg { width: min(6vh, 4.4vw); height: min(6vh, 4.4vw); }
+  .overlay { position: fixed; inset: 0; background: rgba(74,47,31,.35); display: none; align-items: center; justify-content: center; }
+  .overlay.on { display: flex; }
+  .winbox { background: var(--cream); border: 8px solid var(--wood); border-radius: 36px; padding: 4vh 5vw; display: flex; flex-direction: column;
+    align-items: center; gap: 3vh; box-shadow: 0 10px 0 #c08a52; animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+  .winbox .bigfish { display: flex; gap: 2vw; }
+  .winbox .bigfish svg { width: min(15vh, 11vw); height: min(15vh, 11vw); }
+  .winbox .bigfish svg.got { animation: pop .4s cubic-bezier(.2,1.6,.4,1) both; }
+  .winbox .row { display: flex; gap: 2.5vw; }
+  .winbox .icon { width: min(15vh, 11vw); height: min(15vh, 11vw); }
+  .winbox .icon.next { background: var(--accent); box-shadow: 0 6px 0 #c8721d; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #rotate { position: fixed; inset: 0; background: #f7dcc0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 3vh; font-size: 6vw; z-index: 9; }
+  #rotate svg { width: 40vw; height: 40vw; animation: tip 2s ease-in-out infinite; }
+  @keyframes tip { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) { #rotate { display: flex; } }
+  .mute { position: fixed; right: 2vw; bottom: 2vh; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<section id="title" class="screen on">
+  <h1>Whisker Works</h1>
+  <div class="sub">Who is playing?</div>
+  <div class="profiles" id="profiles"></div>
+  <button class="icon mute" id="muteBtn" aria-label="Sound on or off"></button>
+</section>
+
+<section id="map" class="screen">
+  <div class="topbar on" style="position:static;width:90vw">
+    <div class="group"><button class="icon" id="mapHome" aria-label="Back to players"></button></div>
+    <div class="lvname" id="mapWho"></div>
+    <div class="group" style="visibility:hidden"><button class="icon"></button></div>
+  </div>
+  <div class="pager">
+    <button class="icon" id="worldPrev" aria-label="Previous world"></button>
+    <div class="levels" id="levels"></div>
+    <button class="icon" id="worldNext" aria-label="Next world"></button>
+  </div>
+  <div class="dots" id="worldDots"></div>
+</section>
+
+<div class="topbar" id="hud">
+  <div class="group">
+    <button class="icon" id="homeBtn" aria-label="Levels"></button>
+    <button class="icon" id="resetBtn" aria-label="Try again"></button>
+    <button class="icon hint" id="hintBtn" aria-label="Hint"></button>
+  </div>
+  <div class="lvname" id="lvName"></div>
+  <div class="hudfish" id="hudFish"></div>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="winbox">
+    <div class="bigfish" id="winFish"></div>
+    <div class="row">
+      <button class="icon" id="winMap" aria-label="Levels"></button>
+      <button class="icon" id="winAgain" aria-label="Play again"></button>
+      <button class="icon next" id="winNext" aria-label="Next level"></button>
+    </div>
+  </div>
+</div>
+
+<div id="rotate">
+  <svg viewBox="0 0 100 100"><rect x="30" y="10" width="40" height="80" rx="8" fill="#fff8ef" stroke="#8b5a2b" stroke-width="5"/><circle cx="50" cy="80" r="4" fill="#8b5a2b"/></svg>
+  <div>&#8635;</div>
+</div>
+
+<script src="js/vendor/matter.min.js"></script>
+<script src="js/world.js"></script>
+<script src="js/levels-extra.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
